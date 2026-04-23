@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>疫苗研發互動探索</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chosen Palette: Warm Neutrals (Off-white #faf6f0 background, amber #d97706 / teal #0d9488 accents, dark gray text for readability) -->
+    <!-- Application Structure Plan: Tabbed single-page dashboard divided into 4 views: Core Definition, R&D Process Timeline, Types Visualization (Donut Chart), and Interactive Reflection. This breaks educational content into manageable, explorable steps to prevent cognitive overload while maintaining user engagement. -->
+    <!-- Visualization & Content Choices: 1. Process -> Interactive HTML Timeline Cards -> Shows sequential nature of R&D. 2. Vaccine Types -> Chart.js Donut Chart -> Allows users to click categories to reveal details (Measles vs HPV) without overwhelming text density up front. NO SVG/Mermaid used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body { background-color: #faf6f0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #374151; }
+        .chart-container { position: relative; width: 100%; max-width: 450px; margin-left: auto; margin-right: auto; height: 300px; max-height: 350px; }
+        @media (min-width: 768px) { .chart-container { height: 350px; max-height: 400px; } }
+        .nav-btn { transition: all 0.2s ease-in-out; border-bottom: 4px solid transparent; }
+        .nav-btn.active { border-color: #d97706; color: #b45309; font-weight: bold; background-color: #fef3c7; }
+        .section-content { display: none; animation: fadeIn 0.4s ease-in; }
+        .section-content.active { display: block; }
+        .step-card { transition: all 0.3s ease; border: 2px solid transparent; cursor: pointer; }
+        .step-card:hover { transform: translateY(-3px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); border-color: #fde68a; }
+        .step-card.active { border-color: #d97706; background-color: #fffbeb; }
+        .quiz-card { transition: all 0.3s; cursor: pointer; perspective: 1000px; }
+        .quiz-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.6s; transform-style: preserve-3d; }
+        .quiz-card.flipped .quiz-inner { transform: rotateY(180deg); }
+        .quiz-front, .quiz-back { width: 100%; height: 100%; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; padding: 1rem; border-radius: 0.5rem; }
+        .quiz-front { background-color: #e0f2fe; color: #0369a1; font-weight: 600; }
+        .quiz-back { background-color: #d1fae5; color: #047857; transform: rotateY(180deg); font-weight: 600; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <header class="bg-white shadow-sm pt-8 pb-4 mb-6">
+        <div class="max-w-5xl mx-auto px-4 text-center">
+            <div class="text-4xl mb-2">🔬🛡️💉</div>
+            <h1 class="text-3xl md:text-4xl font-extrabold text-gray-800 tracking-tight">疫苗研發探索儀表板</h1>
+            <p class="text-gray-500 mt-2">從實驗室到免疫防護的奇妙旅程</p>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4">
+        
+        <nav class="flex flex-wrap justify-center mb-8 bg-white rounded-xl shadow-sm overflow-hidden">
+            <button class="nav-btn active flex-1 py-4 px-2 text-center text-gray-600 hover:bg-gray-50 focus:outline-none" data-target="sec-basics">1. 疫苗基礎</button>
+            <button class="nav-btn flex-1 py-4 px-2 text-center text-gray-600 hover:bg-gray-50 focus:outline-none" data-target="sec-process">2. 研發階段</button>
+            <button class="nav-btn flex-1 py-4 px-2 text-center text-gray-600 hover:bg-gray-50 focus:outline-none" data-target="sec-types">3. 常見種類</button>
+            <button class="nav-btn flex-1 py-4 px-2 text-center text-gray-600 hover:bg-gray-50 focus:outline-none" data-target="sec-quiz">4. 動動腦</button>
+        </nav>
+
+        <section id="sec-basics" class="section-content active bg-white rounded-2xl shadow-md p-6 md:p-10">
+            <h2 class="text-2xl font-bold text-amber-700 mb-4 border-b-2 border-amber-100 pb-2">什麼是疫苗？</h2>
+            <p class="text-lg text-gray-700 mb-8 leading-relaxed">
+                本區塊將帶您了解疫苗的最核心概念。在這裡，您可以探索疫苗的基本定義、它在人體內扮演的角色，以及我們為什麼需要它。透過簡明的卡片，快速掌握疫苗如何保護我們與身邊的人，例如近期常見的新冠病毒疫苗。
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-amber-50 rounded-xl p-6 text-center border border-amber-100 hover:shadow-lg transition">
+                    <div class="text-5xl mb-4">💊</div>
+                    <h3 class="text-xl font-bold text-amber-800 mb-2">藥物性質</h3>
+                    <p class="text-gray-600">一種可以幫助人體抵抗特定疾病的特殊藥物。</p>
+                </div>
+                <div class="bg-teal-50 rounded-xl p-6 text-center border border-teal-100 hover:shadow-lg transition">
+                    <div class="text-5xl mb-4">🛡️</div>
+                    <h3 class="text-xl font-bold text-teal-800 mb-2">核心功能</h3>
+                    <p class="text-gray-600">刺激免疫系統，使人體產生免疫力，有效對抗、預防與控制疾病傳播。</p>
+                </div>
+                <div class="bg-rose-50 rounded-xl p-6 text-center border border-rose-100 hover:shadow-lg transition">
+                    <div class="text-5xl mb-4">❤️</div>
+                    <h3 class="text-xl font-bold text-rose-800 mb-2">最終目標</h3>
+                    <p class="text-gray-600">保護自己與身邊的人，確保群體的健康與安全。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-process" class="section-content bg-white rounded-2xl shadow-md p-6 md:p-10">
+            <h2 class="text-2xl font-bold text-teal-700 mb-4 border-b-2 border-teal-100 pb-2">疫苗研發旅程</h2>
+            <p class="text-lg text-gray-700 mb-8 leading-relaxed">
+                疫苗的誕生絕非一蹴可幾，需要科學家和醫學專家進行長期的研究。本區塊展示了確保疫苗「安全性」與「有效性」的四大關鍵階段。請<strong>點擊下方的各個階段卡片</strong>，來深入了解每個步驟的具體任務。
+            </p>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8" id="process-steps">
+                <div class="step-card active bg-gray-50 rounded-xl p-4 text-center" data-step="1">
+                    <div class="text-3xl mb-2">🦠</div>
+                    <div class="font-bold text-gray-800">1. 前期研究</div>
+                </div>
+                <div class="step-card bg-gray-50 rounded-xl p-4 text-center" data-step="2">
+                    <div class="text-3xl mb-2">🧪</div>
+                    <div class="font-bold text-gray-800">2. 實驗室研究</div>
+                </div>
+                <div class="step-card bg-gray-50 rounded-xl p-4 text-center" data-step="3">
+                    <div class="text-3xl mb-2">🐁</div>
+                    <div class="font-bold text-gray-800">3. 動物實驗</div>
+                </div>
+                <div class="step-card bg-gray-50 rounded-xl p-4 text-center" data-step="4">
+                    <div class="text-3xl mb-2">🧑‍⚕️</div>
+                    <div class="font-bold text-gray-800">4. 臨床試驗</div>
+                </div>
+            </div>
+
+            <div class="bg-teal-50 border-l-4 border-teal-500 p-6 rounded-r-xl min-h-[120px] flex items-center">
+                <div id="process-detail" class="text-lg text-teal-900">
+                    <strong class="block text-xl mb-2">前期研究</strong>
+                    在此階段，科學家致力於了解疾病的病原體特性，這是開發任何疫苗的最基礎工作。
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-types" class="section-content bg-white rounded-2xl shadow-md p-6 md:p-10">
+            <h2 class="text-2xl font-bold text-indigo-700 mb-4 border-b-2 border-indigo-100 pb-2">常見的疫苗類型</h2>
+            <p class="text-lg text-gray-700 mb-6 leading-relaxed">
+                不同的疾病需要不同策略的疫苗來對抗。本區塊透過互動式圓餅圖整理了三大常見疫苗類型。請<strong>點選圖表中的色塊</strong>，即可在下方查看該類別的特色說明與實際範例。
+            </p>
+
+            <div class="flex flex-col md:flex-row items-center justify-center gap-8">
+                <div class="w-full md:w-1/2">
+                    <div class="chart-container">
+                        <canvas id="vaccineChart"></canvas>
+                    </div>
+                    <p class="text-center text-sm text-gray-400 mt-2">點擊圖表區塊顯示詳細資訊</p>
+                </div>
+                
+                <div class="w-full md:w-1/2">
+                    <div id="chart-detail-box" class="bg-indigo-50 border border-indigo-200 rounded-xl p-6 h-full flex flex-col justify-center min-h-[200px]">
+                        <div class="text-indigo-400 text-center text-lg font-medium">👈 請點擊左側圖表區塊開始探索</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-quiz" class="section-content bg-white rounded-2xl shadow-md p-6 md:p-10">
+            <h2 class="text-2xl font-bold text-emerald-700 mb-4 border-b-2 border-emerald-100 pb-2">科技動動腦</h2>
+            <p class="text-lg text-gray-700 mb-8 leading-relaxed">
+                學完了理論，讓我們來回顧一下個人經驗！本區塊旨在引導您思考自身接種過的疫苗，以及它們的防護作用。<strong>點擊下方的疾病卡片</strong>，翻轉看看是用什麼類型的疫苗來預防的吧！
+            </p>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div class="quiz-card h-32" onclick="this.classList.toggle('flipped')">
+                    <div class="quiz-inner rounded-xl shadow-sm border border-gray-200">
+                        <div class="quiz-front">🤒 預防流感、麻疹</div>
+                        <div class="quiz-back">🦠 病毒疫苗</div>
+                    </div>
+                </div>
+                <div class="quiz-card h-32" onclick="this.classList.toggle('flipped')">
+                    <div class="quiz-inner rounded-xl shadow-sm border border-gray-200">
+                        <div class="quiz-front">🗣️ 預防百日咳</div>
+                        <div class="quiz-back">🧫 細菌疫苗</div>
+                    </div>
+                </div>
+                <div class="quiz-card h-32" onclick="this.classList.toggle('flipped')">
+                    <div class="quiz-inner rounded-xl shadow-sm border border-gray-200">
+                        <div class="quiz-front">🦠 預防新冠病毒感染</div>
+                        <div class="quiz-back">🛡️ 助人體產生免疫力</div>
+                    </div>
+                </div>
+                <div class="quiz-card h-32" onclick="this.classList.toggle('flipped')">
+                    <div class="quiz-inner rounded-xl shadow-sm border border-gray-200">
+                        <div class="quiz-front">🧬 預防HPV(人類乳突病毒)</div>
+                        <div class="quiz-back">🔬 合成疫苗</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-gray-50 rounded-xl p-6 text-center border border-gray-200">
+                <h3 class="font-bold text-gray-800 mb-2">🤔 自我反思：你還打過哪些疫苗呢？</h3>
+                <p class="text-gray-600">回想一下小時候的健康手冊，疫苗是保護我們健康成長的重要防線喔！</p>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const navBtns = document.querySelectorAll('.nav-btn');
+        const sections = document.querySelectorAll('.section-content');
+
+        navBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                navBtns.forEach(b => b.classList.remove('active'));
+                sections.forEach(s => s.classList.remove('active'));
+                
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.target).classList.add('active');
+            });
+        });
+
+        const processData = {
+            "1": { title: "前期研究", desc: "在此階段，科學家致力於了解疾病的病原體特性，這是開發任何疫苗的最基礎工作。" },
+            "2": { title: "實驗室研究", desc: "科學家在實驗室中進行初步的篩選與製備，找出可能觸發免疫反應的候選成分。" },
+            "3": { title: "動物實驗", desc: "在進入人體試驗前，必須先在動物身上評估疫苗的初步安全性以及是否能引發免疫反應。" },
+            "4": { title: "臨床試驗", desc: "在人體上進行測試的重要階段。通常分為多個階段（一期、二期、三期），以嚴格確保疫苗對人類的安全性和有效性。" }
+        };
+
+        const stepCards = document.querySelectorAll('.step-card');
+        const processDetail = document.getElementById('process-detail');
+
+        stepCards.forEach(card => {
+            card.addEventListener('click', () => {
+                stepCards.forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                
+                const step = card.dataset.step;
+                const data = processData[step];
+                
+                processDetail.style.opacity = 0;
+                setTimeout(() => {
+                    processDetail.innerHTML = `<strong class="block text-xl mb-2">${data.title}</strong>${data.desc}`;
+                    processDetail.style.opacity = 1;
+                }, 150);
+            });
+        });
+        processDetail.style.transition = "opacity 0.2s ease-in-out";
+
+        const vaccineTypesData = [
+            {
+                label: '病毒疫苗',
+                color: '#f87171',
+                hoverColor: '#ef4444',
+                desc: '含有弱化或死亡的病毒。因為病毒已經失去大部分致病力，所以能安全地訓練免疫系統。',
+                examples: '麻疹疫苗、流感疫苗'
+            },
+            {
+                label: '細菌疫苗',
+                color: '#34d399',
+                hoverColor: '#10b981',
+                desc: '含有殺死或者衰弱的細菌。原理與病毒疫苗類似，專門針對細菌性疾病。',
+                examples: '百日咳疫苗、肺炎球菌疫苗'
+            },
+            {
+                label: '合成疫苗',
+                color: '#60a5fa',
+                hoverColor: '#3b82f6',
+                desc: '不含完整的病原體，而是利用基因工程技術合成出病原體的某部分蛋白質來觸發免疫反應，安全性極高。',
+                examples: 'HPV 疫苗（人類乳突病毒疫苗）'
+            }
+        ];
+
+        const ctx = document.getElementById('vaccineChart').getContext('2d');
+        const vaccineChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: vaccineTypesData.map(d => d.label),
+                datasets: [{
+                    data: [1, 1, 1],
+                    backgroundColor: vaccineTypesData.map(d => d.color),
+                    hoverBackgroundColor: vaccineTypesData.map(d => d.hoverColor),
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '60%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { padding: 20, font: { size: 14 } }
+                    },
+                    tooltip: {
+                        callbacks: { label: function(context) { return ' 點擊查看詳細資訊'; } }
+                    }
+                },
+                onClick: (event, elements) => {
+                    if (elements.length > 0) {
+                        const index = elements[0].index;
+                        const data = vaccineTypesData[index];
+                        const detailBox = document.getElementById('chart-detail-box');
+                        
+                        detailBox.innerHTML = `
+                            <div class="flex items-center mb-3">
+                                <span class="inline-block w-4 h-4 rounded-full mr-2" style="background-color: ${data.color}"></span>
+                                <h3 class="text-2xl font-bold" style="color: ${data.hoverColor}">${data.label}</h3>
+                            </div>
+                            <p class="text-gray-700 mb-4 leading-relaxed">${data.desc}</p>
+                            <div class="bg-white p-3 rounded-lg border border-indigo-100">
+                                <strong class="text-sm text-indigo-500 block mb-1">常見範例：</strong>
+                                <span class="text-gray-800 font-medium">${data.examples}</span>
+                            </div>
+                        `;
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
